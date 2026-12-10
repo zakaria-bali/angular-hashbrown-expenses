@@ -1,12 +1,22 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ChatPopup } from './components/chat-popup/chat-popup';
+import { ExpenseService } from './services/expense.service';
 
 @Component({
-  imports: [RouterOutlet],
   selector: 'app-root',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ChatPopup],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app.css',
   templateUrl: './app.html',
 })
 export class App {
-  protected readonly title = signal('hashbrown-test');
+  protected readonly expenseService = inject(ExpenseService);
+
+  protected onBudgetChange(value: string): void {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      this.expenseService.updateBudget(parsed);
+    }
+  }
 }
