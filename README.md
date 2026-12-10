@@ -1,59 +1,191 @@
-# HashbrownTest
+# Angular Hashbrown Expenses
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
+An **agentic expense tracker** built with **Angular 22**, **Hashbrown AI**, **Google Gemini**, **NestJS**, and **SQLite**.
 
-## Development server
+It demonstrates a complete progression from a plain signal-based Angular app to a full AI-driven interface featuring streaming chat, client-side tool calling with live Angular Router navigation, Generative UI rendering real Angular components, and structured output form auto-fill.
 
-To start a local development server, run:
+---
 
-```bash
-ng serve
+## Features
+
+- **Multi-Route Angular 22 App (Standalone + Signals + Tailwind CSS v4)**
+  - `/dashboard` — Overview with monthly budget status, spending-by-category chart, and recent expense cards.
+  - `/expenses` — Full filterable expense list with Table / Cards view toggle, sorting, and deletion.
+  - `/analytics` — Budget & category breakdown view with interactive chart filtering.
+  - `/add` — Add-expense form with live `ExpenseCard` preview and AI natural-language Quick Fill.
+- **Persistent Floating AI Chat Popup (`uiChatResource`)**
+  - Mounted in the root shell so conversations stay open and preserve state across every route.
+- **Tool Calling + App Navigation (`createTool`)**
+  - Gemini calls Angular services directly (`ExpenseService`, `ExpenseDraftService`, and `Router`) to query expenses, add records to SQLite, update the monthly budget, filter categories, and navigate between pages automatically.
+- **Generative UI (`exposeComponent` + `exposeMarkdown` + `<hb-render-message>`)**
+  - Renders your real Angular components (`CategoryChart`, `BudgetAlert`, `ExpenseCard`, `ExpenseTable`) inline in chat responses alongside Markdown commentary.
+- **Structured Output Form Auto-Fill (`structuredCompletionResource` + Skillet `s.object`)**
+  - Type phrases like `"taxi 80 last friday"` on `/add` and Gemini extracts strongly typed `amount`, `category`, `date`, and `note` fields directly into the form.
+- **NestJS + SQLite Backend**
+  - Uses Node's built-in `node:sqlite` (`DatabaseSync`) with automatic schema creation and seed data, REST CRUD endpoints for expenses and budget, and SSE streaming to Gemini via `@hashbrownai/google` and `@ag-ui/encoder`.
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| --- | --- |
+| Frontend | Angular 22 (standalone, OnPush, signals), Angular Router, Tailwind CSS v4 |
+| AI / Agentic UI | `@hashbrownai/angular`, `@hashbrownai/core` (Skillet schemas), `@hashbrownai/google`, `@google/genai`, `@ag-ui/encoder` |
+| Backend | NestJS 11, Express, `class-validator`, Node built-in `node:sqlite` |
+| Testing | Vitest (`ng test` for Angular, `vitest run` for NestJS with in-memory SQLite) |
+
+---
+
+## Project Structure
+
+```text
+.
+├── src/app/
+│   ├── ai/
+│   │   ├── expense-ui.components.ts   # exposeComponent & exposeMarkdown registry
+│   │   └── expense.schema.ts          # Skillet s.object schema for Quick Fill
+│   ├── components/
+│   │   ├── budget-alert/              # BudgetAlert component
+│   │   ├── category-chart/            # Container-responsive SVG CategoryChart
+│   │   ├── chat-popup/                # Persistent floating AI chat popup
+│   │   ├── expense-card/              # ExpenseCard component
+│   │   └── expense-table/             # Sortable ExpenseTable component
+│   ├── models/expense.model.ts        # Shared TypeScript models & category styles
+│   ├── pages/
+│   │   ├── dashboard/                 # /dashboard route
+│   │   ├── expenses/                  # /expenses route
+│   │   ├── analytics/                 # /analytics route
+│   │   └── add-expense/               # /add route (with structuredCompletionResource)
+│   ├── services/
+│   │   ├── expense.service.ts         # Signal-based state synced with NestJS API
+│   │   └── expense-draft.service.ts   # Shared draft state for visible AI form filling
+│   └── tools/expense.tools.ts         # createTool definitions (CRUD + Router navigation)
+├── backend/
+│   ├── .env.example                   # Environment template
+│   └── src/
+│       ├── database/                  # SQLite schema initialization & seed data
+│       ├── expenses/                  # /api/expenses CRUD module
+│       ├── budget/                    # /api/budget module
+│       └── chat/                      # /api/chat Gemini SSE streaming endpoint
+└── proxy.conf.json                    # Dev proxy forwarding /api -> http://127.0.0.1:3001
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+---
 
-## Code scaffolding
+## Getting Started
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+### Prerequisites
 
-```bash
-ng generate component component-name
-```
+- **Node.js 22.5+** (uses Node's built-in `node:sqlite`)
+- A **Google Gemini API key** ([Google AI Studio](https://aistudio.google.com/))
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
+### 1. Install dependencies
 
 ```bash
-ng build
+# Frontend dependencies
+npm install
+
+# Backend dependencies
+npm --prefix backend install
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+### 2. Configure the Gemini API key
 
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+Copy the example environment file and add your key:
 
 ```bash
-ng test
+cp backend/.env.example backend/.env
 ```
 
-## Running end-to-end tests
+Edit `backend/.env`:
 
-For end-to-end (e2e) testing, run:
+```env
+GEMINI_API_KEY=your-gemini-api-key-here
+GEMINI_MODEL=gemini-2.5-flash
+PORT=3001
+```
+
+### 3. Run both servers
+
+Start the NestJS + SQLite backend in one terminal:
 
 ```bash
-ng e2e
+npm run start:backend
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+Start the Angular dev server (with `/api` proxy enabled) in a second terminal:
 
-## Additional Resources
+```bash
+npm start
+```
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Open the URL printed by `ng serve` (by default `http://localhost:4200`). The SQLite database is created automatically at `backend/data/expenses.db` and seeded with sample November and December expenses.
+
+---
+
+## Try These AI Prompts
+
+### In the Floating AI Chat Popup (`uiChatResource` + Tools + Generative UI)
+- **"Show me my spending by category"** → Navigates to `/analytics` and renders `CategoryChart` in chat.
+- **"Add 45 dirhams for groceries yesterday"** → Navigates to `/add`, visibly fills the form & preview, saves to SQLite, and confirms with `ExpenseCard`.
+- **"What did I spend on transport in November?"** → Navigates to `/expenses` filtered by `Transport` and renders the matching `ExpenseTable`.
+- **"How is my budget looking?"** → Navigates to `/analytics` and renders `BudgetAlert`.
+- **"Set my monthly budget to 1800"** → Persists the new budget to SQLite and updates `BudgetAlert`.
+
+### On the `/add` Page (`structuredCompletionResource`)
+Type into **Quick Fill with AI**:
+- `taxi 80 last friday`
+- `coffee and croissant 12.50 this morning`
+- `electricity bill 115 yesterday`
+
+---
+
+## AI Tools & Exposed Components
+
+### Tools (`src/app/tools/expense.tools.ts`)
+
+| Tool | Description | App Side Effect |
+| --- | --- | --- |
+| `getExpenses` | Filters expenses by month (`YYYY-MM` or month name) and/or category | Navigates to `/expenses` and applies category filter |
+| `addExpense` | Creates and persists a new expense | Navigates to `/add`, populates form + preview, saves to SQLite |
+| `getBudget` | Returns monthly budget status & category breakdown | Navigates to `/analytics` and applies optional category filter |
+| `updateBudget` | Updates the monthly budget limit in SQLite | Navigates to `/analytics` with updated `BudgetAlert` |
+| `navigateTo` | Navigates to `dashboard`, `expenses`, `analytics`, or `add` | Navigates router and applies optional category filter |
+
+### Exposed Components (`src/app/ai/expense-ui.components.ts`)
+
+- `CategoryChart` — Interactive SVG donut chart & category share bars
+- `BudgetAlert` — Monthly budget progress bar & severity banner
+- `ExpenseCard` — Single highlighted expense card
+- `ExpenseTable` — Sortable expense rows with subtotal
+- `Markdown` — Streaming Markdown text via `exposeMarkdown`
+
+---
+
+## Backend REST API
+
+Base URL: `http://127.0.0.1:3001/api` (proxied as `/api` in development)
+
+- `GET /api/expenses` — List expenses (optional `?category=Food`)
+- `GET /api/expenses/:id` — Get a single expense
+- `POST /api/expenses` — Create an expense
+- `PATCH /api/expenses/:id` — Update an expense
+- `DELETE /api/expenses/:id` — Delete an expense
+- `GET /api/budget` — Get current monthly budget
+- `PUT /api/budget` — Update monthly budget
+- `POST /api/chat` — Stream AG-UI SSE events from Gemini (`HashbrownGoogle.stream.text`)
+- `GET /api/chat/health` — Check whether `GEMINI_API_KEY` is configured and which model is active
+
+---
+
+## Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm start` | Start Angular dev server with `/api` proxy |
+| `npm run start:backend` | Start NestJS backend in watch mode on port `3001` |
+| `npm run build` | Production build of the Angular frontend |
+| `npm run build:backend` | Compile the NestJS backend |
+| `npm test` | Run Angular unit tests (Vitest) |
+| `npm run test:backend` | Run NestJS + SQLite (`:memory:`) unit tests (Vitest) |
