@@ -70,9 +70,11 @@ describe('Expense Tracker Backend (SQLite)', () => {
     expect(budgetController.getBudget()).toEqual({ monthlyBudget: 2000 });
   });
 
-  it('reports Gemini chat configuration status', () => {
+  it('reports Ollama chat configuration status', () => {
     const status = chatController.health();
-    expect(typeof status.configured).toBe('boolean');
+    expect(status.provider).toBe('ollama');
+    expect(status.configured).toBe(true);
     expect(status.model).toBeTruthy();
+    expect(status.host).toBeTruthy();
   });
 });

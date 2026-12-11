@@ -1,6 +1,6 @@
 # Angular Hashbrown Expenses
 
-An **agentic expense tracker** built with **Angular 22**, **Hashbrown AI**, **Google Gemini**, **NestJS**, and **SQLite**.
+An **agentic expense tracker** built with **Angular 22**, **Hashbrown AI**, **Ollama (`qwen3.5:9b`)**, **NestJS**, and **SQLite**.
 
 It demonstrates a complete progression from a plain signal-based Angular app to a full AI-driven interface featuring streaming chat, client-side tool calling with live Angular Router navigation, Generative UI rendering real Angular components, and structured output form auto-fill.
 
@@ -16,13 +16,13 @@ It demonstrates a complete progression from a plain signal-based Angular app to 
 - **Persistent Floating AI Chat Popup (`uiChatResource`)**
   - Mounted in the root shell so conversations stay open and preserve state across every route.
 - **Tool Calling + App Navigation (`createTool`)**
-  - Gemini calls Angular services directly (`ExpenseService`, `ExpenseDraftService`, and `Router`) to query expenses, add records to SQLite, update the monthly budget, filter categories, and navigate between pages automatically.
+  - Ollama (`qwen3.5:9b`) calls Angular services directly (`ExpenseService`, `ExpenseDraftService`, and `Router`) to query expenses, add records to SQLite, update the monthly budget, filter categories, and navigate between pages automatically.
 - **Generative UI (`exposeComponent` + `exposeMarkdown` + `<hb-render-message>`)**
   - Renders your real Angular components (`CategoryChart`, `BudgetAlert`, `ExpenseCard`, `ExpenseTable`) inline in chat responses alongside Markdown commentary.
 - **Structured Output Form Auto-Fill (`structuredCompletionResource` + Skillet `s.object`)**
-  - Type phrases like `"taxi 80 last friday"` on `/add` and Gemini extracts strongly typed `amount`, `category`, `date`, and `note` fields directly into the form.
+  - Type phrases like `"taxi 80 last friday"` on `/add` and Ollama extracts strongly typed `amount`, `category`, `date`, and `note` fields directly into the form.
 - **NestJS + SQLite Backend**
-  - Uses Node's built-in `node:sqlite` (`DatabaseSync`) with automatic schema creation and seed data, REST CRUD endpoints for expenses and budget, and SSE streaming to Gemini via `@hashbrownai/google` and `@ag-ui/encoder`.
+  - Uses Node's built-in `node:sqlite` (`DatabaseSync`) with automatic schema creation and seed data, REST CRUD endpoints for expenses and budget, and SSE streaming to Ollama via `@hashbrownai/ollama` and `@ag-ui/encoder`.
 
 ---
 
@@ -31,7 +31,7 @@ It demonstrates a complete progression from a plain signal-based Angular app to 
 | Layer | Technologies |
 | --- | --- |
 | Frontend | Angular 22 (standalone, OnPush, signals), Angular Router, Tailwind CSS v4 |
-| AI / Agentic UI | `@hashbrownai/angular`, `@hashbrownai/core` (Skillet schemas), `@hashbrownai/google`, `@google/genai`, `@ag-ui/encoder` |
+| AI / Agentic UI | `@hashbrownai/angular`, `@hashbrownai/core` (Skillet schemas), `@hashbrownai/ollama`, `ollama`, `@ag-ui/encoder` |
 | Backend | NestJS 11, Express, `class-validator`, Node built-in `node:sqlite` |
 | Testing | Vitest (`ng test` for Angular, `vitest run` for NestJS with in-memory SQLite) |
 
@@ -67,7 +67,7 @@ It demonstrates a complete progression from a plain signal-based Angular app to 
 │       ├── database/                  # SQLite schema initialization & seed data
 │       ├── expenses/                  # /api/expenses CRUD module
 │       ├── budget/                    # /api/budget module
-│       └── chat/                      # /api/chat Gemini SSE streaming endpoint
+│       └── chat/                      # /api/chat Ollama SSE streaming endpoint
 └── proxy.conf.json                    # Dev proxy forwarding /api -> http://127.0.0.1:3001
 ```
 
@@ -78,7 +78,7 @@ It demonstrates a complete progression from a plain signal-based Angular app to 
 ### Prerequisites
 
 - **Node.js 22.5+** (uses Node's built-in `node:sqlite`)
-- A **Google Gemini API key** ([Google AI Studio](https://aistudio.google.com/))
+- **Ollama** running locally with `qwen3.5:9b` pulled (`ollama pull qwen3.5:9b`)
 
 ### 1. Install dependencies
 
@@ -90,9 +90,9 @@ npm install
 npm --prefix backend install
 ```
 
-### 2. Configure the Gemini API key
+### 2. Configure Ollama
 
-Copy the example environment file and add your key:
+Copy the example environment file (optional — defaults to `http://127.0.0.1:11434` and `qwen3.5:9b`):
 
 ```bash
 cp backend/.env.example backend/.env
@@ -101,8 +101,9 @@ cp backend/.env.example backend/.env
 Edit `backend/.env`:
 
 ```env
-GEMINI_API_KEY=your-gemini-api-key-here
-GEMINI_MODEL=gemini-2.5-flash
+OLLAMA_HOST=http://127.0.0.1:11434
+OLLAMA_MODEL=qwen3.5:9b
+# Optional: set OLLAMA_THINK=false for faster responses without thinking tokens
 PORT=3001
 ```
 
@@ -174,8 +175,8 @@ Base URL: `http://127.0.0.1:3001/api` (proxied as `/api` in development)
 - `DELETE /api/expenses/:id` — Delete an expense
 - `GET /api/budget` — Get current monthly budget
 - `PUT /api/budget` — Update monthly budget
-- `POST /api/chat` — Stream AG-UI SSE events from Gemini (`HashbrownGoogle.stream.text`)
-- `GET /api/chat/health` — Check whether `GEMINI_API_KEY` is configured and which model is active
+- `POST /api/chat` — Stream AG-UI SSE events from Ollama (`HashbrownOllama.stream.text`)
+- `GET /api/chat/health` — Check the active Ollama host and model configuration
 
 ---
 

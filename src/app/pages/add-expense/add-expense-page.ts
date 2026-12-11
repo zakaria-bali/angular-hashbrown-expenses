@@ -68,7 +68,7 @@ const QUICK_EXAMPLES = [
               </span>
             </h3>
             <p class="mt-0.5 text-xs text-slate-600">
-              Type a short phrase like <em>"taxi 80 last friday"</em> and Gemini extracts typed
+              Type a short phrase like <em>"taxi 80 last friday"</em> and Ollama extracts typed
               fields using Skillet <code>s.object(...)</code>.
             </p>
           </div>
@@ -310,7 +310,7 @@ export class AddExpensePage {
     if (!err) return null;
     return err instanceof Error
       ? err.message
-      : 'Could not parse expense text. Check that the backend and GEMINI_API_KEY are configured.';
+      : 'Could not parse expense text. Check that the backend and Ollama are running locally.';
   });
 
   constructor() {

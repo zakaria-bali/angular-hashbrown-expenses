@@ -1,51 +1,92 @@
-import type { RunAgentInput } from '@ag-ui/core';
 import { EventEncoder } from '@ag-ui/encoder';
-import { HashbrownGoogle } from '@hashbrownai/google';
+import {
+  HashbrownOllama,
+  type OllamaHashbrownRunAgentInput,
+} from '@hashbrownai/ollama';
 import { Controller, Get, Post, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import type { ChatRequest } from 'ollama';
+import {
+  adaptOllamaRequestOptions,
+  findMarkdownWrapper,
+  resolveOllamaUiMode,
+  wrapPlainTextAsMarkdownUi,
+} from './ollama-ui.helper';
+
+const DEFAULT_OLLAMA_HOST = 'http://127.0.0.1:11434';
+const DEFAULT_OLLAMA_MODEL = 'qwen3.5:9b';
+
+function parseOllamaThink(
+  value: string | undefined,
+): ChatRequest['think'] | undefined {
+  if (!value) {
+    return undefined;
+  }
+
+  const normalized = value.trim().toLowerCase();
+  if (normalized === 'true' || normalized === '1') return true;
+  if (normalized === 'false' || normalized === '0') return false;
+  if (
+    normalized === 'low' ||
+    normalized === 'medium' ||
+    normalized === 'high'
+  ) {
+    return normalized;
+  }
+
+  return undefined;
+}
 
 @Controller('chat')
 export class ChatController {
   @Get('health')
-  health(): { configured: boolean; model: string } {
+  health(): {
+    provider: 'ollama';
+    configured: boolean;
+    model: string;
+    host: string;
+  } {
+    const host = process.env.OLLAMA_HOST ?? DEFAULT_OLLAMA_HOST;
+    const model = process.env.OLLAMA_MODEL ?? DEFAULT_OLLAMA_MODEL;
+
     return {
-      configured: Boolean(
-        process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY,
-      ),
-      model:
-        process.env.GEMINI_MODEL ??
-        process.env.GOOGLE_MODEL ??
-        'gemini-2.5-flash',
+      provider: 'ollama',
+      configured: Boolean(model && host),
+      model,
+      host,
     };
   }
 
   @Post()
   async streamChat(@Req() req: Request, @Res() res: Response): Promise<void> {
-    const apiKey = process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY;
-    if (!apiKey) {
-      res.status(500).json({
-        error:
-          'Missing GEMINI_API_KEY (or GOOGLE_API_KEY). Add it to backend/.env and restart the backend.',
-      });
-      return;
-    }
-
-    const model =
-      process.env.GEMINI_MODEL ??
-      process.env.GOOGLE_MODEL ??
-      'gemini-2.5-flash';
+    const host = process.env.OLLAMA_HOST ?? DEFAULT_OLLAMA_HOST;
+    const model = process.env.OLLAMA_MODEL ?? DEFAULT_OLLAMA_MODEL;
+    const think = parseOllamaThink(process.env.OLLAMA_THINK);
 
     const abortController = new AbortController();
     req.once('aborted', () => abortController.abort());
     res.once('close', () => abortController.abort());
 
+    const input = req.body as OllamaHashbrownRunAgentInput;
+    const uiMode = resolveOllamaUiMode(input);
+    const markdownWrapper =
+      uiMode === 'tools-phase'
+        ? findMarkdownWrapper(input.forwardedProps?.hashbrown?.responseSchema)
+        : null;
+
     try {
-      const stream = HashbrownGoogle.stream.text({
-        apiKey,
+      const rawStream = HashbrownOllama.stream.text({
+        host,
         model,
-        input: req.body as RunAgentInput,
+        input,
         signal: abortController.signal,
+        transformRequestOptions: (options) =>
+          adaptOllamaRequestOptions(options, uiMode, think),
       });
+
+      const stream = markdownWrapper
+        ? wrapPlainTextAsMarkdownUi(rawStream, markdownWrapper, input.tools)
+        : rawStream;
 
       const encoder = new EventEncoder();
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
@@ -72,13 +113,13 @@ export class ChatController {
         return;
       }
 
-      console.error('Gemini streaming error:', error);
+      console.error('Ollama streaming error:', error);
       if (!res.headersSent) {
         res.status(500).json({
           error:
             error instanceof Error
               ? error.message
-              : 'Failed to stream response from Gemini.',
+              : `Failed to stream response from Ollama (${host}).`,
         });
       } else if (!res.writableEnded) {
         res.end();

@@ -92,7 +92,7 @@ const SUGGESTED_PROMPTS = [
             @if (messages().length === 0 && !chat.isLoading()) {
               <div class="flex h-full flex-col items-center justify-center py-6 text-center">
                 <p class="text-sm font-medium text-slate-700">
-                  Ask Gemini to visualize, analyze, or add your expenses.
+                  Ask Ollama (qwen3.5:9b) to visualize, analyze, or add your expenses.
                 </p>
                 <p class="mt-1 text-xs text-slate-500">
                   Can render live <code>CategoryChart</code>, <code>BudgetAlert</code>,
@@ -264,18 +264,19 @@ export class ChatPopup {
     system: [
       'You are an agentic personal finance assistant that actively controls this multi-route Expense Tracker Angular app.',
       `Today's date is ${this.todayIso}. Resolve relative dates like "today" or "yesterday" using this date and pass YYYY-MM-DD to tools.`,
-      'Always call your tools so the main app navigates and updates in sync with the conversation — never invent expense numbers:',
+      'For general conversation or questions unrelated to expenses, budgets, or navigating the app (such as greetings, preferences, or general chat), do NOT call any tools and reply concisely in plain conversational text — never render expense widgets for unrelated questions.',
+      'When the user asks about expenses, budgets, or navigating the app, ALWAYS call the appropriate tool so the main app navigates and updates in sync — never invent expense numbers:',
       '- Call navigateTo({ page, category }) when the user asks to open or go to a page (dashboard, expenses, analytics, add) or filter a view.',
       '- Call getExpenses({ month, category }) when the user asks to list or check expenses — it automatically navigates the app to /expenses with the matching filter.',
       '- Call getBudget({ category }) when the user asks about their budget or spending by category — it automatically navigates the app to /analytics.',
       '- Call addExpense({ amount, category, date, note }) when the user asks to add an expense — it automatically navigates the app to /add, fills the visible form, and saves it.',
       '- Call updateBudget({ monthlyBudget }) when the user asks to change their monthly budget limit.',
-      'In addition to driving the main app, render the real Angular UI components inside the chat response:',
+      'After receiving tool results, render a concise UI response (at most 1 to 2 components — never repeat the same component):',
       '- Use CategoryChart for spending by category / breakdowns (pass summaries from getBudget.byCategory or getExpenses.byCategory).',
       '- Use BudgetAlert for monthly budget status or updated budget progress.',
       '- Use ExpenseCard to confirm a newly added expense or highlight a single expense.',
       '- Use ExpenseTable to show lists of expenses.',
-      '- Use Markdown for brief commentary or general budgeting advice.',
+      '- Use Markdown for brief commentary, navigation confirmations, or general budgeting advice.',
       'When adding an expense with a specific currency mentioned by the user (e.g. dirhams), record the numeric amount and include the currency in the note.',
     ].join(' '),
     components: expenseUiComponents,
@@ -299,7 +300,7 @@ export class ChatPopup {
     if (!err) return null;
     return err instanceof Error
       ? err.message
-      : 'Could not stream response. Check that GEMINI_API_KEY is set in backend/.env.';
+      : 'Could not stream response. Check that Ollama is running locally with qwen3.5:9b pulled.';
   });
 
   protected readonly statusLabel = computed(() => {
